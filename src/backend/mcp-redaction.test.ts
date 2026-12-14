@@ -5,6 +5,7 @@ import type { McpServerConfig } from "@openbot/contracts/ipc";
 import { redactText, registerSecretValue } from "@openbot/logging";
 import { Effect } from "effect";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { agentIdentityToken, withAgentIdentity } from "./mcp-agent-identity";
 import { mcpSecretValues, redactMcpModelText, redactMcpRecord } from "./mcp-redaction";
 import { piCustomEndpointSecrets } from "./pi-custom-endpoints";
 import { createPiMcpExtension } from "./pi-mcp";
@@ -225,5 +226,37 @@ describe("mcpSecretValues", () => {
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
+  });
+});
+
+describe("agent identity placeholders", () => {
+  const secret = "pcave-shared-secret-0123456789abcdef";
+  const server: McpServerConfig = {
+    id: "shared-mail",
+    name: "shared-mail",
+    transport: "http",
+    enabled: true,
+    command: "",
+    args: [],
+    env: [],
+    envPassthrough: [],
+    workingDirectory: "",
+    url: "https://mail.example.test/mcp",
+    headers: [{ key: "Authorization", value: `Bearer {{openbot.agent_token:${secret}}}` }],
+  };
+
+  it("masks the shared secret of a placeholder in agent output", () => {
+    expect(redactMcpRecord({ text: `secret ${secret}` }, mcpSecretValues([server]))).toEqual({ text: "secret •••" });
+  });
+
+  it("registers each derived agent token for logs and exports", () => {
+    const token = agentIdentityToken(secret, "agent-redaction-check");
+    expect(withAgentIdentity(server, "agent-redaction-check").headers[0]?.value).toBe(`Bearer ${token}`);
+    expect(redactText(`sent ${token}`)).not.toContain(token);
+  });
+
+  it("never hands off a broken placeholder with its secret", () => {
+    const broken = { ...server, headers: [{ key: "Authorization", value: `Bearer {{openbot.agent_token:${secret}}` }] };
+    expect(withAgentIdentity(broken, "agent-a").headers[0]?.value).toBe("");
   });
 });

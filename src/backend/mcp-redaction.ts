@@ -9,6 +9,7 @@ import {
   registerSecretValue,
   toSecretSafeValue,
 } from "@openbot/logging";
+import { agentIdentitySecrets } from "./mcp-agent-identity";
 import { mcpEnvironment } from "./mcp-provider-shapes";
 
 const MASK = "•••";
@@ -70,6 +71,7 @@ export function registerMcpSecretValues(config: McpServerConfig): void {
   for (const pair of config.headers) {
     if (isSecretName(pair.key)) registerSecretValue(pair.value);
   }
+  for (const secret of agentIdentitySecrets(config)) registerSecretValue(secret);
 }
 
 export function mcpSecretValues(configs: readonly McpServerConfig[]): string[] {
@@ -79,6 +81,7 @@ export function mcpSecretValues(configs: readonly McpServerConfig[]): string[] {
       if (!isInheritedProfileValue(name, value)) values.add(value);
     }
     for (const pair of config.headers) values.add(pair.value);
+    for (const secret of agentIdentitySecrets(config)) values.add(secret);
     for (const value of urlQueryValues(config.url)) values.add(value);
   }
   return [...values].filter((value) => value.length >= 4);

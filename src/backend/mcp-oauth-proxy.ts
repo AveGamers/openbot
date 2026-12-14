@@ -52,7 +52,7 @@ export interface McpOAuthProxyTarget {
 
 export interface McpOAuthProxyOptions {
   settings: McpOAuthProxySettingsStore | null;
-  target: (route: string) => Effect.Effect<McpOAuthProxyTarget | null, McpOperationError>;
+  target: (route: string, agentKey: string | null) => Effect.Effect<McpOAuthProxyTarget | null, McpOperationError>;
   refresh: (url: string, rejected: string) => Effect.Effect<string | null, McpOperationError>;
   scopeRefused: (url: string, rejected: string, scope: string | null) => Effect.Effect<void, McpOperationError>;
   signInEnded: (url: string) => boolean;
@@ -237,7 +237,7 @@ export class McpOAuthProxy {
     controller: AbortController,
     start: { answered: boolean },
   ): Effect.fn.Return<void, McpOperationError> {
-    const target = yield* this.#options.target(route);
+    const target = yield* this.#options.target(route, agentKey);
     if (!target) return refuseRequests(response, method, read, sourceText("error.backend.mcpOAuthSignInNeeded"));
     const client = this.#options.client;
     const body = read && client ? yield* mcpSync(() => withClientInfo(read, request, client, agentKey)) : read;
