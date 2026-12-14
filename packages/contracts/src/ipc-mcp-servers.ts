@@ -47,6 +47,7 @@ export interface McpConfigErrors {
   command?: string;
   url?: string;
   headers?: string;
+  env?: string;
 }
 
 export interface SaveMcpServerInput {
@@ -126,8 +127,54 @@ export function createMcpServerId(): string {
   return `mcp-${crypto.randomUUID()}`;
 }
 
+const MCP_AGENT_PLACEHOLDER = /\{\{\s*openbot/iu;
+const MCP_AGENT_PLACEHOLDERS = /\{\{openbot\.agent_id\}\}|\{\{openbot\.agent_token:[A-Za-z0-9_-]{32,256}\}\}/gu;
+const MCP_AGENT_PLACEHOLDER_INVALID =
+  "An agent placeholder is not valid. Write openbot.agent_id or openbot.agent_token:<secret> inside double curly braces, with a secret of 32 to 256 characters from A-Z, a-z, 0-9, - and _. Use them only in a header or an environment value.";
+const MCP_AGENT_TOKEN_NEEDS_HTTPS =
+  "Use an https address for a server that gets an agent token. Plain http works only for this computer.";
+
+export function hasMcpAgentPlaceholder(value: string): boolean {
+  const decoded = value.replace(/%([0-9a-f]{2})/giu, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+  return MCP_AGENT_PLACEHOLDER.test(value) || MCP_AGENT_PLACEHOLDER.test(decoded);
+}
+
+export function mcpAgentPlaceholderError(config: McpServerConfig): string | null {
+  const errors = mcpAgentPlaceholderErrors(config);
+  return errors.command ?? errors.env ?? errors.url ?? errors.headers ?? null;
+}
+
+function mcpAgentPlaceholdersValid(value: string): boolean {
+  return !hasMcpAgentPlaceholder(value.replace(MCP_AGENT_PLACEHOLDERS, ""));
+}
+
+function mcpAgentTokenAllowed(url: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(url.trim());
+    return protocol === "https:" || (protocol === "http:" && [...LOOPBACK_HOSTS, "[::1]"].includes(hostname));
+  } catch {
+    return false;
+  }
+}
+
+function mcpAgentPlaceholderErrors(config: McpServerConfig): McpConfigErrors {
+  if (config.transport === "stdio") {
+    const errors: McpConfigErrors = {};
+    if ([config.command, config.workingDirectory, ...config.args].some(hasMcpAgentPlaceholder))
+      errors.command = MCP_AGENT_PLACEHOLDER_INVALID;
+    if (config.env.some((pair) => hasMcpAgentPlaceholder(pair.key) || !mcpAgentPlaceholdersValid(pair.value)))
+      errors.env = MCP_AGENT_PLACEHOLDER_INVALID;
+    return errors;
+  }
+  if (hasMcpAgentPlaceholder(config.url)) return { url: MCP_AGENT_PLACEHOLDER_INVALID };
+  if (config.headers.some((pair) => !mcpAgentPlaceholdersValid(pair.value)))
+    return { headers: MCP_AGENT_PLACEHOLDER_INVALID };
+  const token = config.headers.some((pair) => pair.value.includes("{{openbot.agent_token:"));
+  return token && !mcpAgentTokenAllowed(config.url) ? { url: MCP_AGENT_TOKEN_NEEDS_HTTPS } : {};
+}
+
 export function mcpConfigErrors(config: McpServerConfig): McpConfigErrors {
-  const errors: McpConfigErrors = {};
+  const errors: McpConfigErrors = mcpAgentPlaceholderErrors(config);
   const name = config.name.trim();
   if (!name) errors.name = "Enter a name for this MCP server.";
   else if (name.length > INPUT_LIMITS.mcpServerName)

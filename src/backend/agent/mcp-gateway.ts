@@ -21,7 +21,7 @@ import { Effect, Exit, Result, Schema, Scope } from "effect";
 import type { AgentProvider } from "../agent-client";
 import { causeHelpers } from "../effect-boundary";
 import { GoogleMcpUsage, type McpToolMeter } from "../google-mcp-usage";
-import { proxiedAgentHeaders, withAgentIdentity } from "../mcp-agent-identity";
+import { proxiedAgentHeaders } from "../mcp-agent-identity";
 import { OPENCODE_SENDS_MCP_FORMS_SINCE, openCodeHidesMcpForms } from "../mcp-approval-filter";
 import type { McpOperationError } from "../mcp-effects";
 import { McpHandoffLog } from "../mcp-handoff-log";
@@ -101,6 +101,7 @@ export interface McpGatewayOptions {
   agents?: () => ReadonlyArray<{ id: string; name: string; provider?: AgentProvider }>;
   providerVersion?: (provider: AgentProvider) => string | null;
   openCodeSendsMcpFormsSince?: string | null;
+  mcpAgentAccess?: (mcpServerId: string, agentId: string) => boolean;
   logger: Logger;
   hooks: McpGatewayHooks;
 }
@@ -112,6 +113,7 @@ export class McpGateway {
   readonly #toolRuntimes: McpToolRuntimeSource;
   readonly #oauth: McpOAuthAuthority | null;
   readonly #agentIds: () => readonly string[];
+  readonly #mcpAgentAccess: (mcpServerId: string, agentId: string) => boolean;
   readonly #handoff = new McpHandoffLog();
   readonly #reportedDrops = new Set<string>();
   readonly #reportedMissingCommands = new Map<string, string>();
@@ -143,6 +145,7 @@ export class McpGateway {
         ? OPENCODE_SENDS_MCP_FORMS_SINCE
         : options.openCodeSendsMcpFormsSince;
     this.#agentIds = () => options.agents?.().map((agent) => agent.id) ?? [];
+    this.#mcpAgentAccess = options.mcpAgentAccess ?? (() => true);
     this.#proxy = new McpOAuthProxy({
       settings: credentials.mcpOAuthProxySettings ?? null,
       target: (route, agentKey) => this.#proxyTarget(route, agentKey),
@@ -254,7 +257,9 @@ export class McpGateway {
       .listEnabled()
       .find((row) => this.#proxied(row) && mcpOAuthProxyRoute(row.id, row.url) === route);
     if (!config || !oauth) return Effect.succeed(null);
-    const headers = proxiedAgentHeaders(config, agentKey, this.#agentIds());
+    const headers = proxiedAgentHeaders(config, agentKey, this.#agentIds(), (agentId) =>
+      this.#mcpAgentAccess(config.id, agentId),
+    );
     if (headers === null) return Effect.succeed(null);
     const meter = this.#googleMeter(config);
     return oauth
@@ -379,7 +384,7 @@ export class McpGateway {
   ) {
     const config = normalizeMcpConfig(input.config);
     const errors = mcpConfigErrors(config);
-    const firstError = errors.name ?? errors.command ?? errors.url ?? errors.headers;
+    const firstError = errors.name ?? errors.command ?? errors.url ?? errors.headers ?? errors.env;
     if (firstError) return yield* new McpGatewayFailed({ cause: new Error(firstError) });
     const stored = this.#oauth;
     const silent: Pick<McpOAuthAuthority, "accessToken" | "signIn"> | undefined =
@@ -466,7 +471,7 @@ export class McpGateway {
   readonly inspect = Effect.fnUntraced(function* (this: McpGateway, config: McpServerConfig, tested = false) {
     const normalized = normalizeMcpConfig(config);
     const errors = mcpConfigErrors(normalized);
-    const firstError = errors.name ?? errors.command ?? errors.url;
+    const firstError = errors.name ?? errors.command ?? errors.url ?? errors.headers ?? errors.env;
     if (firstError) return yield* new McpGatewayFailed({ cause: new Error(firstError) });
     const stored = this.#oauth;
     const silent: Pick<McpOAuthAuthority, "accessToken" | "signIn"> | undefined = stored
@@ -482,7 +487,7 @@ export class McpGateway {
     config: McpServerConfig,
     name: string,
     args: McpToolArguments,
-    agentId?: string,
+    agentId: string | null,
   ) {
     const meter = this.#googleMeter(config);
     const overLimit = meter ? yield* meter.take([name]) : null;
@@ -495,10 +500,11 @@ export class McpGateway {
     const stored = this.#oauth;
     const sent: { token: string | null } = { token: null };
     const outcome = yield* callMcpServerTool(
-      withAgentIdentity(config, agentId ?? null),
+      config,
       name,
       args,
       this.#toolRuntimes(),
+      agentId,
       config.id === GITHUB_CONNECTOR_MCP_SERVER_ID
         ? { accessToken: () => Effect.succeed(github) }
         : stored

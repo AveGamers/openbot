@@ -618,16 +618,16 @@ try {
   }
   assert.equal(findAgentMcpTool([fallback], "other.get_leaderboard"), null, "another server's name");
   assert.equal(findAgentMcpTool([fallback], "mcp_Product_Hunt_get_leaderboard"), null, "the ambiguous mcp_ form");
-  const ran = await runCauseEffect(agentTools.callTool(fallback, "get_leaderboard", { limit: 3 }));
+  const ran = await runCauseEffect(agentTools.callTool(fallback, "get_leaderboard", { limit: 3 }, null));
   assert.ok("result" in ran, "the tool runs on the saved row");
   assert.deepEqual(mcpToolCallResponse(ran.result), {
     success: true,
     contentItems: [{ type: "inputText", text: 'get_leaderboard {"limit":3}' }],
   });
-  const failed = await runCauseEffect(agentTools.callTool(fallback, "missing", {}));
+  const failed = await runCauseEffect(agentTools.callTool(fallback, "missing", {}, null));
   assert.ok("result" in failed && !mcpToolCallResponse(failed.result).success, "a tool error stays a failure");
   const offline = store.save({ ...calendar, id: "", name: "offline", url: await closedUrl() });
-  const unreachable = await runCauseEffect(agentTools.callTool(offline, "get_leaderboard", {}));
+  const unreachable = await runCauseEffect(agentTools.callTool(offline, "get_leaderboard", {}, null));
   assert.ok("error" in unreachable, "a server that is down is a sentence");
 
   const stdioProgram = join(root, "stdio-mcp-server.js");
@@ -666,7 +666,7 @@ process.stdin.on("data", (chunk) => {
   assert.equal(mcpFallbackRunsServer(stdioRow, { access: "full" }), true, "stdio for Full access");
   assert.equal(mcpFallbackRunsServer(stdioRow, { access: "workspace" }), false, "no stdio for Workspace only");
   assert.equal(mcpFallbackRunsServer(fallback, { access: "workspace" }), true, "http for Workspace only");
-  const stdioRan = await runCauseEffect(agentTools.callTool(stdioRow, "get_messages", {}));
+  const stdioRan = await runCauseEffect(agentTools.callTool(stdioRow, "get_messages", {}, null));
   assert.ok("result" in stdioRan, "the stdio tool runs on the saved row");
   assert.deepEqual(mcpToolCallResponse(stdioRan.result), {
     success: true,

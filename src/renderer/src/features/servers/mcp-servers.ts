@@ -42,6 +42,7 @@ const FAILURE_KINDS: Partial<Record<string, McpFailureKind>> = {
   "error.backend.mcpRegistrationRefused": "refused",
   "error.backend.mcpSignInAppRefused": "refused",
   "error.backend.mcpSignInNeedsHttps": "url",
+  "error.backend.mcpAgentTokenNeedsHttps": "url",
   "error.backend.mcpSignInOtherAddress": "url",
   "error.backend.mcpServerHttpUrl": "url",
   "error.backend.mcpServerNoAnswer": "timeout",
@@ -71,6 +72,12 @@ const FAILURE_LABELS = {
 export function mcpFailureKind(sourceText: string): McpFailureKind {
   const key = matchingSourceKeys(sourceText)[0];
   return (key && FAILURE_KINDS[key]) || "other";
+}
+
+export function mcpHeadersErrorKey(sourceText: string): AppTextKey {
+  return matchingSourceKeys(sourceText)[0] === "error.backend.mcpAgentPlaceholderInvalid"
+    ? "error.backend.mcpAgentPlaceholderInvalid"
+    : "error.backend.mcpHeaderNameInvalid";
 }
 
 export function isMcpSignInOnHost(sourceText: string): boolean {

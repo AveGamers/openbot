@@ -36,6 +36,7 @@ import {
   mcpConfigDraft,
   mcpConfigErrors,
   mcpConfigIsValid,
+  mcpHeadersErrorKey,
   mcpSaveConnects,
   mcpUrlAtAddress,
   normalizeMcpConfig,
@@ -65,7 +66,7 @@ const WORKING_DIRECTORY_PLACEHOLDER = "~/code";
 const URL_PLACEHOLDER = "https://mcp.example.com/mcp";
 
 export function McpServerForm(props: McpServerFormProps) {
-  const { t, errorMessage } = useText();
+  const { t, errorMessage, sourceText: localized } = useText();
   const runs = useMcpRuns(() => props.tools);
   const start = untrack(() => {
     const stored = props.id === null ? undefined : props.tools.servers().find((candidate) => candidate.id === props.id);
@@ -97,7 +98,14 @@ export function McpServerForm(props: McpServerFormProps) {
   };
 
   const errors = createMemo(() => mcpConfigErrors(state.draft));
-  const visible = (key: "name" | "command" | "url" | "headers") => (state.touched ? errors()[key] : undefined);
+  const visible = (key: "name" | "command" | "url" | "headers" | "env") => {
+    const error = state.touched ? errors()[key] : undefined;
+    return error ? localized(error) : undefined;
+  };
+  const headersError = () => {
+    const error = state.touched ? errors().headers : undefined;
+    return error ? t(mcpHeadersErrorKey(error)) : undefined;
+  };
   const changed = () => mcpConfigChanged(state.draft, state.baseline);
   const test = createMemo(() =>
     state.testConfig && !mcpConfigChanged(submitted(), state.testConfig) ? state.test : null,
@@ -362,6 +370,7 @@ export function McpServerForm(props: McpServerFormProps) {
 
             <McpRowList
               label={t("mcp.panel.environmentVariables")}
+              error={visible("env")}
               addLabel={t("mcp.panel.addEnvironmentVariable")}
               disabled={disabled()}
               onAdd={() =>
@@ -510,7 +519,7 @@ export function McpServerForm(props: McpServerFormProps) {
             <McpRowList
               label={t("mcp.panel.headers")}
               addLabel={t("mcp.panel.addHeader")}
-              error={visible("headers") ? t("error.backend.mcpHeaderNameInvalid") : undefined}
+              error={headersError()}
               disabled={disabled()}
               onAdd={() =>
                 setState((current) => {

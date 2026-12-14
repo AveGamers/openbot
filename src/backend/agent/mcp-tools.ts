@@ -133,7 +133,7 @@ export interface AgentMcpServers {
     config: McpServerConfig,
     name: string,
     args: McpToolArguments,
-    agentId?: string,
+    agentId: string | null,
   ): Effect.Effect<{ result: McpToolCallResult } | { error: string }, ToolOperationFailed>;
 }
 
@@ -345,7 +345,7 @@ const runMcpServerTool = Effect.fn("McpServerTools.handle")(function* (
       const existing = servers.list().find((config) => config.name === input.name);
       const config = servers.accountConfig(normalizeMcpConfig(mergeServer(existing, input)));
       const errors = mcpConfigErrors(config);
-      const invalid = errors.name ?? errors.command ?? errors.url ?? errors.headers;
+      const invalid = errors.name ?? errors.command ?? errors.url ?? errors.headers ?? errors.env;
       if (invalid) return openBotToolFailure(invalid);
       const headers = input.headers ?? [];
       if (headers.length > 0 && config.transport !== "http")

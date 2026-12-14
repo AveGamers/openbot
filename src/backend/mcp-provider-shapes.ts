@@ -10,6 +10,7 @@ import {
   isReservedMcpServerName,
   type McpServerConfig,
   type McpTransport,
+  mcpAgentPlaceholderError,
 } from "@openbot/contracts/ipc";
 import { type DynamicRecord, isDynamicRecord } from "@openbot/contracts/runtime-values";
 import { sourceText } from "@openbot/i18n/source";
@@ -152,6 +153,11 @@ export const usableMcpServer = Effect.fnUntraced(function* (
   endpoint?: McpEndpointSource,
   agentId: string | null = null,
 ): Effect.fn.Return<UsableMcpServer, McpShapeFailed> {
+  const invalid = mcpAgentPlaceholderError(rawConfig);
+  if (invalid !== null) {
+    const hidden = { url: "", command: "", args: [], workingDirectory: "", headers: [], env: [] };
+    return { config: { ...rawConfig, ...hidden }, error: invalid, reason: "unusable" };
+  }
   const config = withAgentIdentity(rawConfig, agentId);
   if (config.transport !== "stdio") {
     const resolved = endpoint

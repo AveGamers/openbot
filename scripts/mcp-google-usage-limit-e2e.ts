@@ -302,7 +302,7 @@ try {
   });
 
   await step("the OpenBot tool path refuses the same account over the limit", async () => {
-    const outcome = await runCauseEffect(opened.callTool(row(SHARED_ROW), "list_labels", {}));
+    const outcome = await runCauseEffect(opened.callTool(row(SHARED_ROW), "list_labels", {}, null));
     assert.deepEqual(outcome, { error: DAILY_LIMIT });
     assert.equal(upstream.toolCalls.length, searchesInLimit);
     return JSON.stringify(outcome);
@@ -329,7 +329,7 @@ try {
   });
 
   await step("a Google quota refusal becomes the plain message on the OpenBot tool path", async () => {
-    const outcome = await runCauseEffect(opened.callTool(row(OWN_ROW), "get_thread", { threadId: "t-1" }));
+    const outcome = await runCauseEffect(opened.callTool(row(OWN_ROW), "get_thread", { threadId: "t-1" }, null));
     assert.deepEqual(outcome, { error: GOOGLE_LIMITED });
     upstream.exhausted = false;
     return JSON.stringify(outcome);
@@ -341,7 +341,7 @@ try {
       const before = upstream.toolCalls.length;
       for (let index = 0; index <= searchesInLimit; index += 1) {
         const outcome = await runCauseEffect(
-          opened.callTool(row(HEADER_ROW), "search_threads", { query: `header ${index}` }),
+          opened.callTool(row(HEADER_ROW), "search_threads", { query: `header ${index}` }, null),
         );
         assert.ok(!("error" in outcome), `header search ${index + 1}: ${JSON.stringify(outcome)}`);
       }
@@ -357,7 +357,7 @@ try {
       const result = await refund.callTool({ name: "search_threads", arguments: { query: `refused ${index}` } });
       assert.equal(toolText(result), GOOGLE_LIMITED, `refused search ${index + 1}`);
     }
-    const direct = await runCauseEffect(opened.callTool(row(REFUND_ROW), "search_threads", { query: "direct" }));
+    const direct = await runCauseEffect(opened.callTool(row(REFUND_ROW), "search_threads", { query: "direct" }, null));
     assert.deepEqual(direct, { error: GOOGLE_LIMITED });
     upstream.exhausted = false;
     const after = await refund.callTool({ name: "search_threads", arguments: { query: "after" } });
@@ -369,7 +369,7 @@ try {
     upstream.dropsToolCalls = true;
     for (let index = 0; index <= searchesInLimit; index += 1) {
       const outcome = await runCauseEffect(
-        opened.callTool(row(DROPPED_ROW), "search_threads", { query: `drop ${index}` }),
+        opened.callTool(row(DROPPED_ROW), "search_threads", { query: `drop ${index}` }, null),
       );
       assert.ok(
         "error" in outcome && outcome.error !== DAILY_LIMIT,
@@ -377,7 +377,9 @@ try {
       );
     }
     upstream.dropsToolCalls = false;
-    const after = await runCauseEffect(opened.callTool(row(DROPPED_ROW), "search_threads", { query: "after drop" }));
+    const after = await runCauseEffect(
+      opened.callTool(row(DROPPED_ROW), "search_threads", { query: "after drop" }, null),
+    );
     assert.ok(!("error" in after), `the search after the drops: ${JSON.stringify(after)}`);
     return `${searchesInLimit + 1} dropped calls got a connection error, not the limit; the next call passed`;
   });
@@ -387,14 +389,14 @@ try {
     const before = upstream.toolCalls.length;
     for (let index = 0; index < searchesInLimit; index += 1) {
       const outcome = await runCauseEffect(
-        opened.callTool(row(FAILED_ROW), "search_threads", { query: `fail ${index}` }),
+        opened.callTool(row(FAILED_ROW), "search_threads", { query: `fail ${index}` }, null),
       );
       assert.ok(
         "error" in outcome && outcome.error !== DAILY_LIMIT,
         `failed search ${index + 1}: ${JSON.stringify(outcome)}`,
       );
     }
-    const over = await runCauseEffect(opened.callTool(row(FAILED_ROW), "search_threads", { query: "fail over" }));
+    const over = await runCauseEffect(opened.callTool(row(FAILED_ROW), "search_threads", { query: "fail over" }, null));
     upstream.failsToolCalls = false;
     assert.deepEqual(over, { error: DAILY_LIMIT });
     assert.equal(upstream.toolCalls.length - before, searchesInLimit, "the call over the limit did not reach Google");
@@ -466,7 +468,9 @@ try {
       const proxied = await shared.callTool({ name: "list_labels", arguments: {} });
       assert.equal(proxied.isError, true);
       assert.equal(toolText(proxied), expected);
-      assert.deepEqual(await runCauseEffect(opened.callTool(row(SHARED_ROW), "list_labels", {})), { error: expected });
+      assert.deepEqual(await runCauseEffect(opened.callTool(row(SHARED_ROW), "list_labels", {}, null)), {
+        error: expected,
+      });
       messages.push(expected);
     }
     appsRefusal = null;
@@ -482,7 +486,7 @@ try {
       const proxied = await agentClient.callTool({ name: "list_labels", arguments: {} });
       assert.equal(proxied.isError, true);
       await runCauseEffect(opened.callTool(row(SHARED_ROW), "list_labels", {}, E2E_AGENT_ID));
-      await runCauseEffect(opened.callTool(row(SHARED_ROW), "list_labels", {}));
+      await runCauseEffect(opened.callTool(row(SHARED_ROW), "list_labels", {}, null));
     }
     appsRefusal = null;
     const limit = { stop: "limit", app: "gmail" };

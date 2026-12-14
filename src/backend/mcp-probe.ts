@@ -27,6 +27,7 @@ import { sourceText } from "@openbot/i18n/source";
 import { Effect, Result, Schema } from "effect";
 import { z } from "zod";
 import { causeHelpers } from "./effect-boundary";
+import { isAgentIdentityValue, MCP_TEST_AGENT_ID } from "./mcp-agent-identity";
 import {
   type AuthorizationServerLookup,
   isLoopback,
@@ -115,6 +116,7 @@ export const inspectMcpServer = Effect.fnUntraced(function* (
                   .accessToken(subject.url)
                   .pipe(Effect.map((authorization) => ({ url: subject.url, authorization, proxied: false })))
             : undefined,
+          MCP_TEST_AGENT_ID,
         );
         return yield* probeMcpServerEffect(server, timeoutMs, signIn, signInPlace);
       }),
@@ -132,6 +134,7 @@ export const callMcpServerTool = Effect.fnUntraced(function* (
   name: string,
   args: McpToolArguments,
   tools: McpToolRuntimes,
+  agentId: string | null,
   oauth?: Pick<McpOAuthAuthority, "accessToken">,
 ): Effect.fn.Return<
   { result: McpToolCallResult } | { error: string; refusedScope?: string | null; status?: number; answered?: true },
@@ -146,6 +149,7 @@ export const callMcpServerTool = Effect.fnUntraced(function* (
             .accessToken(subject.url)
             .pipe(Effect.map((authorization) => ({ url: subject.url, authorization, proxied: false })))
       : undefined,
+    agentId,
   );
   if (server.error !== undefined) return { error: boundedError(server.error) };
   const timeoutMs = probeTimeoutMs(config);
@@ -347,7 +351,12 @@ function probeNeed(config: McpServerConfig, challenge: McpChallenge | null): Mcp
 }
 
 export function hasCredentialHeader(config: McpServerConfig): boolean {
-  return config.headers.some(({ key, value }) => CREDENTIAL_HEADER.test(key) && value.trim().length > 0);
+  return config.headers.some(
+    ({ key, value }) =>
+      CREDENTIAL_HEADER.test(key) &&
+      value.trim().length > 0 &&
+      (key.trim().toLowerCase() === "authorization" || !isAgentIdentityValue(value)),
+  );
 }
 
 function authorizationWithoutScheme(config: McpServerConfig): boolean {

@@ -109,7 +109,7 @@ export const handleExternalMemoryTool = Effect.fn("ExternalMemory.handleTool")(f
     return openBotToolFailure(sourceText("error.backend.memorySourceSignedOut", { name }));
   const call = requestCall(request);
   if ("contentItems" in call) return call;
-  const outcome = yield* Effect.result(servers.callTool(config, call.tool, call.arguments)).pipe(
+  const outcome = yield* Effect.result(servers.callTool(config, call.tool, call.arguments, request.agentId)).pipe(
     Effect.raceFirst(requestAborted(signal)),
   );
   if (Result.isFailure(outcome))

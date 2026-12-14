@@ -328,8 +328,9 @@ describe("agent identity placeholders", () => {
     expect(redactText(`sent ${token}`)).not.toContain(token);
   });
 
-  it("never hands off a broken placeholder with its secret", () => {
-    const broken = { ...server, headers: [{ key: "Authorization", value: `Bearer {{openbot.agent_token:${secret}}` }] };
-    expect(withAgentIdentity(broken, "agent-a").headers[0]?.value).toBe("");
+  it("masks a broken placeholder with its secret", () => {
+    const value = `Bearer {{openbot .agent_token:${secret}}}`;
+    const broken = { ...server, headers: [{ key: "Authorization", value }] };
+    expect(JSON.stringify(redactMcpRecord({ text: value }, mcpSecretValues([broken])))).not.toContain(secret);
   });
 });

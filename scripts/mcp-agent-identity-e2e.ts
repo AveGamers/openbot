@@ -4,10 +4,11 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
 import { dirname, join, resolve } from "node:path";
-import type { McpServerConfig } from "@openbot/contracts/ipc";
+import { type McpServerConfig, mcpConfigErrors } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
-import { proxiedAgentHeaders } from "../src/backend/mcp-agent-identity";
+import { proxiedAgentHeaders, withAgentIdentity } from "../src/backend/mcp-agent-identity";
 import { McpOAuthProxy, mcpOAuthProxyAgentKey, mcpOAuthProxyRoute } from "../src/backend/mcp-oauth-proxy";
+import { hasCredentialHeader } from "../src/backend/mcp-probe";
 import {
   acpMcpServers,
   claudeMcpServers,
@@ -43,10 +44,11 @@ function verifiedAgent(token: string | undefined): string | null {
   if (!token) return null;
   const dot = token.lastIndexOf(".");
   if (dot <= 0) return null;
-  const agentId = token.slice(0, dot);
-  const expected = Buffer.from(createHmac("sha256", SECRET).update(agentId).digest("base64url"));
+  const payload = token.slice(0, dot);
+  if (!payload.startsWith("v1.")) return null;
+  const expected = Buffer.from(createHmac("sha256", SECRET).update(payload).digest("base64url"));
   const given = Buffer.from(token.slice(dot + 1));
-  return expected.length === given.length && timingSafeEqual(expected, given) ? agentId : null;
+  return expected.length === given.length && timingSafeEqual(expected, given) ? payload.slice(3) : null;
 }
 
 function header(request: IncomingMessage, name: string): string | undefined {
@@ -111,12 +113,19 @@ const local: McpServerConfig = {
   ],
 };
 
-const broken: McpServerConfig = {
-  ...direct,
-  id: "broken",
-  name: "broken",
-  headers: [{ key: "Authorization", value: `Bearer {{openbot.agent_token:${SECRET}}` }],
-};
+const brokenHeaders = [
+  { key: "Authorization", value: `Bearer {{openbot.agent_token:${SECRET}}` },
+  { key: "X-Typo", value: `{{openbot .agent_token:${SECRET}}}` },
+];
+const encodedToken = encodeURIComponent(`{{openbot.agent_token:${SECRET}}}`);
+
+const invalid: McpServerConfig[] = [
+  { ...direct, id: "broken", name: "broken", headers: brokenHeaders },
+  { ...direct, id: "plain-http", name: "plain-http", url: "http://mail.example.test/mcp" },
+  { ...direct, id: "old-address", name: "old-address", url: `${upstreamUrl}?token={{openbot.agent_id}}` },
+  { ...direct, id: "old-encoded", name: "old-encoded", url: `${upstreamUrl}?token=${encodedToken}` },
+  { ...local, id: "old-argument", name: "old-argument", args: [`{{openbot.agent_token:${SECRET}}}`] },
+];
 
 async function post(
   url: string,
@@ -140,13 +149,13 @@ const agentTokens: string[] = [];
 for (const agentId of [...AGENTS, null]) {
   const label = agentId ?? "no-agent";
   const usable = await Effect.runPromise(
-    usableMcpServers([direct, local, broken], NO_MCP_TOOL_RUNTIMES, undefined, agentId),
+    usableMcpServers([direct, local, ...invalid], NO_MCP_TOOL_RUNTIMES, undefined, agentId),
   );
   const claude = claudeMcpServers(usable).servers;
   const acp = acpMcpServers(usable).servers;
   const codex = codexMcpServers(usable).servers;
   const serialized = JSON.stringify({ claude, acp, codex });
-  const expectedId = agentId ?? "openbot";
+  const expectedId = agentId;
 
   check(`${label}: no handoff holds the shared secret or a placeholder`, () => {
     assert.ok(!serialized.includes(SECRET), "The shared secret reached a provider handoff.");
@@ -160,7 +169,7 @@ for (const agentId of [...AGENTS, null]) {
   check(`${label}: Claude HTTP handoff proves the agent to the server`, () => {
     assert.equal(answer.status, 200);
     assert.equal(getString(answer.result, "bearerAgent"), expectedId);
-    assert.equal(getString(answer.result, "plainAgent"), expectedId);
+    assert.equal(getString(answer.result, "plainAgent"), agentId ?? "");
   });
 
   const acpHttp = acp.find((entry) => entry.name === "shared-mail");
@@ -185,7 +194,7 @@ for (const agentId of [...AGENTS, null]) {
       const run = spawnSync(server.command, server.args, { env: server.env, encoding: "utf8" });
       assert.equal(run.status, 0, run.stderr);
       const seen = JSON.parse(run.stdout);
-      assert.equal(getString(seen, "id"), expectedId);
+      assert.equal(getString(seen, "id") ?? "", agentId ?? "");
       assert.equal(verifiedAgent(getString(seen, "token") ?? undefined), expectedId);
     });
   }
@@ -194,14 +203,50 @@ for (const agentId of [...AGENTS, null]) {
     const entry = acp.find((candidate) => candidate.name === "shared-local");
     assert.ok(entry && "env" in entry);
     const env = Object.fromEntries(entry.env.map((pair) => [pair.name, pair.value]));
-    assert.equal(env.OPENBOT_AGENT_ID, expectedId);
+    assert.equal(env.OPENBOT_AGENT_ID, agentId ?? "");
     assert.equal(verifiedAgent(env.MAIL_TOKEN), expectedId);
   });
 
-  check(`${label}: a broken placeholder is dropped, not handed off`, () => {
-    const entry = claude.broken;
-    assert.ok(entry && "headers" in entry);
-    assert.equal(entry.headers.Authorization, "");
+  check(`${label}: a server with an invalid placeholder is not handed off`, () => {
+    for (const config of invalid) {
+      assert.equal(claude[config.name], undefined, config.name);
+      assert.ok(!acp.some((entry) => entry.name === config.name), config.name);
+    }
+  });
+}
+
+const placeholderCases: [string, Partial<McpServerConfig>, keyof ReturnType<typeof mcpConfigErrors> | null][] = [
+  ["a valid shared server", {}, null],
+  ["a placeholder in the address", { url: `${upstreamUrl}?agent={{openbot.agent_id}}` }, "url"],
+  ["a token for a plain http server", { url: "http://mail.example.test/mcp" }, "url"],
+  ["a broken token placeholder", { headers: brokenHeaders.slice(0, 1) }, "headers"],
+  ["a placeholder with a space before the dot", { headers: brokenHeaders.slice(1) }, "headers"],
+  ["an encoded placeholder in the address", { url: `${upstreamUrl}?token=${encodedToken}` }, "url"],
+  [
+    "an encoded placeholder next to a stray percent sign",
+    { url: `${upstreamUrl}?a=100%&token=${encodedToken}` },
+    "url",
+  ],
+  ["a placeholder in an environment name", { ...local, env: [{ key: "{{openbot.agent_id}}", value: "x" }] }, "env"],
+  [
+    "a broken placeholder in an environment value",
+    { ...local, env: [{ key: "T", value: "{{openbot.agent_token:short}}" }] },
+    "env",
+  ],
+  [
+    "a misspelled placeholder",
+    { headers: [{ key: "Authorization", value: `Bearer {{ openbot.agent_token:${SECRET}}}` }] },
+    "headers",
+  ],
+  ["a short secret", { headers: [{ key: "Authorization", value: "Bearer {{openbot.agent_token:short}}" }] }, "headers"],
+  ["a placeholder in a stdio argument", { ...local, args: ["{{openbot.agent_id}}"] }, "command"],
+  ["a valid stdio server", { ...local }, null],
+];
+for (const [name, change, field] of placeholderCases) {
+  check(`saving checks ${name}`, () => {
+    const errors = mcpConfigErrors({ ...direct, ...change });
+    if (field === null) assert.deepEqual(errors, {});
+    else assert.ok(errors[field], `No error for ${field}: ${JSON.stringify(errors)}`);
   });
 }
 
@@ -218,10 +263,24 @@ const signedIn: McpServerConfig = {
     { key: "X-OpenBot-Agent-Token", value: `{{openbot.agent_token:${SECRET}}}` },
   ],
 };
+check("an agent token header does not count as a static key for sign-in", () => {
+  assert.equal(hasCredentialHeader(signedIn), true);
+  const identityOnly = { ...signedIn, headers: signedIn.headers.slice(1) };
+  assert.equal(hasCredentialHeader(identityOnly), false);
+  assert.equal(hasCredentialHeader(withAgentIdentity(identityOnly, "agent-alpha")), false);
+  assert.equal(hasCredentialHeader(withAgentIdentity(direct, "agent-alpha")), true);
+  assert.equal(hasCredentialHeader({ ...direct, headers: [{ key: "X-Api-Key", value: "static" }] }), true);
+  const bearerIdentity = [{ key: "X-OpenBot-Agent-Token", value: `Bearer {{openbot.agent_token:${SECRET}}}` }];
+  assert.equal(hasCredentialHeader(withAgentIdentity({ ...direct, headers: bearerIdentity }, "agent-alpha")), false);
+});
+
+const granted = new Set(AGENTS);
 const proxy = new McpOAuthProxy({
   settings: null,
   target: (_route, agentKey) => {
-    const headers = proxiedAgentHeaders(signedIn, agentKey, AGENTS);
+    const headers = proxiedAgentHeaders(signedIn, agentKey, [...AGENTS, "agent-gamma"], (agentId) =>
+      granted.has(agentId),
+    );
     return Effect.succeed(headers === null ? null : { url: upstreamUrl, headers, token: "upstream-oauth-token" });
   },
   refresh: () => Effect.succeed(null),
@@ -252,6 +311,36 @@ const refused = await post(stranger.url, { Authorization: `Bearer ${stranger.bea
 check("the sign-in proxy sends no identity for an agent it does not know", () => {
   assert.equal(getString(refused.result, "tokenAgent"), null);
   assert.equal(getString(refused.result, "bearerAgent"), null);
+});
+
+granted.delete("agent-beta");
+const revoked = await post(beta.url, { Authorization: `Bearer ${beta.bearer}` });
+check("the sign-in proxy refuses an agent whose access was removed", () => {
+  assert.equal(revoked.result, null);
+});
+
+const outsider = await Effect.runPromise(proxy.route(route, mcpOAuthProxyAgentKey("agent-gamma")));
+const outsiderAnswer = await post(outsider.url, { Authorization: `Bearer ${outsider.bearer}` });
+check("the sign-in proxy refuses a known agent without access", () => {
+  assert.equal(outsiderAnswer.result, null);
+});
+
+check("the sign-in proxy refuses a stored server with an invalid placeholder", () => {
+  const stored = {
+    ...signedIn,
+    headers: [{ key: "X-OpenBot-Agent-Token", value: `{{openbot .agent_token:${SECRET}}}` }],
+  };
+  assert.equal(
+    proxiedAgentHeaders(stored, mcpOAuthProxyAgentKey("agent-alpha"), AGENTS, () => true),
+    null,
+  );
+});
+
+check("the sign-in proxy refuses an agent key when the server has no agents", () => {
+  assert.equal(
+    proxiedAgentHeaders(signedIn, mcpOAuthProxyAgentKey("agent-alpha"), [], () => true),
+    null,
+  );
 });
 
 await Effect.runPromise(proxy.close());

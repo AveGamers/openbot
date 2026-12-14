@@ -885,6 +885,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       githubConnector,
       agents: () => store.list(),
       providerVersion: (provider) => this.getStatus().providers?.find((row) => row.id === provider)?.version ?? null,
+      mcpAgentAccess: (mcpServerId, agentId) => this.#mcpAgentAccess?.(mcpServerId, agentId) ?? true,
       logger,
       hooks: {
         emitError: (code, error) => this.#emitError(code, error),
