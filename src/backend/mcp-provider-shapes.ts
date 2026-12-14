@@ -17,6 +17,7 @@ import { Deferred, Effect, Option, Schema } from "effect";
 import { agentLaunchPath, isExecutable, isWindowsRunnable, windowsPathExtensions } from "./cli";
 import { causeHelpers } from "./effect-boundary";
 import { isMissingFileError } from "./file-errors";
+import { withAgentIdentity } from "./mcp-agent-identity";
 import type { McpOperationError } from "./mcp-effects";
 import { getRecord } from "./protocol";
 
@@ -146,11 +147,12 @@ export const usableMcpServers = Effect.fnUntraced(function* (
 });
 
 export const usableMcpServer = Effect.fnUntraced(function* (
-  config: McpServerConfig,
+  rawConfig: McpServerConfig,
   tools: McpToolRuntimes = NO_MCP_TOOL_RUNTIMES,
   endpoint?: McpEndpointSource,
   agentId: string | null = null,
 ): Effect.fn.Return<UsableMcpServer, McpShapeFailed> {
+  const config = withAgentIdentity(rawConfig, agentId);
   if (config.transport !== "stdio") {
     const resolved = endpoint
       ? yield* endpoint(config, agentId).pipe(Effect.mapError(({ cause }) => new McpShapeFailed({ cause })))

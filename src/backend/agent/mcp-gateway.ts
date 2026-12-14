@@ -21,6 +21,7 @@ import { Effect, Exit, Result, Schema, Scope } from "effect";
 import type { AgentProvider } from "../agent-client";
 import { causeHelpers } from "../effect-boundary";
 import { GoogleMcpUsage, type McpToolMeter } from "../google-mcp-usage";
+import { proxiedAgentHeaders, withAgentIdentity } from "../mcp-agent-identity";
 import { OPENCODE_SENDS_MCP_FORMS_SINCE, openCodeHidesMcpForms } from "../mcp-approval-filter";
 import type { McpOperationError } from "../mcp-effects";
 import { McpHandoffLog } from "../mcp-handoff-log";
@@ -110,6 +111,7 @@ export class McpGateway {
   readonly #githubConnector: GitHubConnectorSource | null;
   readonly #toolRuntimes: McpToolRuntimeSource;
   readonly #oauth: McpOAuthAuthority | null;
+  readonly #agentIds: () => readonly string[];
   readonly #handoff = new McpHandoffLog();
   readonly #reportedDrops = new Set<string>();
   readonly #reportedMissingCommands = new Map<string, string>();
@@ -140,9 +142,10 @@ export class McpGateway {
       options.openCodeSendsMcpFormsSince === undefined
         ? OPENCODE_SENDS_MCP_FORMS_SINCE
         : options.openCodeSendsMcpFormsSince;
+    this.#agentIds = () => options.agents?.().map((agent) => agent.id) ?? [];
     this.#proxy = new McpOAuthProxy({
       settings: credentials.mcpOAuthProxySettings ?? null,
-      target: (route) => this.#proxyTarget(route),
+      target: (route, agentKey) => this.#proxyTarget(route, agentKey),
       refresh: (url, rejected) => (oauth ? oauth.refreshAccessToken(url, rejected) : Effect.succeed(null)),
       scopeRefused: (url, rejected, scope) => (oauth ? oauth.recordScopeRefusal(url, rejected, scope) : Effect.void),
       signInEnded: (url) => !oauth?.signedIn(url),
@@ -245,20 +248,18 @@ export class McpGateway {
     return this.#proxied(config) && this.#oauth?.needsSignIn(config.url) === true;
   }
 
-  #proxyTarget(route: string): Effect.Effect<McpOAuthProxyTarget | null, McpOperationError> {
+  #proxyTarget(route: string, agentKey: string | null): Effect.Effect<McpOAuthProxyTarget | null, McpOperationError> {
     const oauth = this.#oauth;
     const config = this.#servers
       .listEnabled()
       .find((row) => this.#proxied(row) && mcpOAuthProxyRoute(row.id, row.url) === route);
     if (!config || !oauth) return Effect.succeed(null);
+    const headers = proxiedAgentHeaders(config, agentKey, this.#agentIds());
+    if (headers === null) return Effect.succeed(null);
     const meter = this.#googleMeter(config);
     return oauth
       .accessToken(config.url)
-      .pipe(
-        Effect.map((token) =>
-          token ? { url: config.url, headers: config.headers, token, ...(meter ? { meter } : {}) } : null,
-        ),
-      );
+      .pipe(Effect.map((token) => (token ? { url: config.url, headers, token, ...(meter ? { meter } : {}) } : null)));
   }
 
   #googleMeter(config: McpServerConfig): McpToolMeter | null {
@@ -494,7 +495,7 @@ export class McpGateway {
     const stored = this.#oauth;
     const sent: { token: string | null } = { token: null };
     const outcome = yield* callMcpServerTool(
-      config,
+      withAgentIdentity(config, agentId ?? null),
       name,
       args,
       this.#toolRuntimes(),
