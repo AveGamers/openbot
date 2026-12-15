@@ -294,6 +294,12 @@ export const messages = {
   "error.backend.mcpServerInvalid": "OpenBot bu MCP sunucusu yapılandırmasını kaydedemiyor.",
   "error.backend.mcpHeaderNameInvalid":
     "Başlık adları boşluk veya : ( ) / gibi simgeler içeremez. Authorization gibi bir ad kullanın ve anahtarı ya da belirteci Değer alanına girin.",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "Bir ajan yer tutucusu geçersiz. openbot.agent_id veya openbot.agent_token:<secret> ifadesini çift süslü parantez içine yazın; gizli anahtar A-Z, a-z, 0-9, - ve _ karakterlerinden oluşan 32 ile 256 karakter uzunluğunda olmalıdır. Bunları yalnızca bir başlıkta veya ortam değerinde kullanın.",
+  "error.backend.mcpAgentAccessRefused":
+    "Bu ajan bu MCP sunucusunu kullanamaz. Pazar yeri, Uygulama listesi bölümünde ajanın erişimini ve bu sunucunun ayarlarını kontrol edin.",
+  "error.backend.mcpAgentTokenNeedsHttps":
+    "Ajan belirteci alan bir sunucu için https adresi kullanın. Düz http yalnızca bu bilgisayar için çalışır.",
   "error.backend.mcpServerNoAnswer": "Sunucudan {seconds} saniye içinde yanıt gelmedi.",
   "error.backend.mcpServerNoAnswerWithOutput": "Sunucudan {seconds} saniye içinde yanıt gelmedi. Yazdığı: {detail}",
   "error.backend.mcpSignInNotAccepted": "Sunucu bu girişi kabul etmedi.",

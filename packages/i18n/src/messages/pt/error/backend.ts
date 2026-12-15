@@ -312,6 +312,12 @@ export const messages = {
   "error.backend.mcpServerInvalid": "O OpenBot não pode salvar esta configuração de servidor MCP.",
   "error.backend.mcpHeaderNameInvalid":
     "Os nomes de cabeçalho não podem ter espaços nem símbolos como : ( ) /. Use um nome como Authorization e coloque a chave ou o token em Valor.",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "Um marcador de agente não é válido. Escreva openbot.agent_id ou openbot.agent_token:<secret> entre chaves duplas, com um segredo de 32 a 256 caracteres de A-Z, a-z, 0-9, - e _. Use-os apenas em um cabeçalho ou em um valor de ambiente.",
+  "error.backend.mcpAgentAccessRefused":
+    "Este agente não pode usar este servidor MCP. Verifique o acesso do agente e as configurações deste servidor na Loja, Apps.",
+  "error.backend.mcpAgentTokenNeedsHttps":
+    "Use um endereço https para um servidor que recebe um token de agente. http simples só funciona para este computador.",
   "error.backend.mcpServerNoAnswer": "O servidor ficou {seconds} segundos sem responder.",
   "error.backend.mcpServerNoAnswerWithOutput":
     "O servidor ficou {seconds} segundos sem responder. Ele escreveu: {detail}",

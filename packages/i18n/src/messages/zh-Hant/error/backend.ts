@@ -260,6 +260,11 @@ export const messages = {
   "error.backend.mcpServerInvalid": "OpenBot 無法儲存此 MCP 伺服器配置。",
   "error.backend.mcpHeaderNameInvalid":
     "標頭名稱不能包含空格或 : ( ) / 等符號。請使用 Authorization 這樣的名稱，並將金鑰或令牌填入「值」。",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "智慧體佔位符無效。請將 openbot.agent_id 或 openbot.agent_token:<secret> 寫在雙花括號內，金鑰為 32 到 256 個字元，只能包含 A-Z、a-z、0-9、- 和 _。只能在請求標頭或環境變數值中使用。",
+  "error.backend.mcpAgentAccessRefused":
+    "此智慧體無法使用此 MCP 伺服器。請在市場、應用中檢查智慧體的存取權限和此伺服器的設定。",
+  "error.backend.mcpAgentTokenNeedsHttps": "為接收智慧體令牌的伺服器使用 https 地址。普通 http 僅適用於這台電腦。",
   "error.backend.mcpServerNoAnswer": "該伺服器在 {seconds} 秒內沒有響應。",
   "error.backend.mcpServerNoAnswerWithOutput": "該伺服器在 {seconds} 秒內沒有響應。它輸出了：{detail}",
   "error.backend.mcpSignInNotAccepted": "該伺服器不接受此次登入。",

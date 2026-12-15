@@ -301,6 +301,12 @@ export const messages = {
   "error.backend.mcpServerInvalid": "OpenBot nie może zapisać tej konfiguracji serwera MCP.",
   "error.backend.mcpHeaderNameInvalid":
     "Nazwy nagłówków nie mogą zawierać spacji ani symboli, takich jak : ( ) /. Użyj nazwy takiej jak Authorization, a klucz lub token wpisz w polu Wartość.",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "Symbol zastępczy agenta jest nieprawidłowy. Wpisz openbot.agent_id lub openbot.agent_token:<secret> w podwójnych nawiasach klamrowych, z sekretem o długości od 32 do 256 znaków z zakresu A-Z, a-z, 0-9, - i _. Używaj ich tylko w nagłówku lub wartości zmiennej środowiskowej.",
+  "error.backend.mcpAgentAccessRefused":
+    "Ten agent nie może używać tego serwera MCP. Sprawdź dostęp agenta i ustawienia tego serwera w Marketplace, Aplikacje.",
+  "error.backend.mcpAgentTokenNeedsHttps":
+    "Użyj adresu https dla serwera, który dostaje token agenta. Zwykłe http działa tylko na tym komputerze.",
   "error.backend.mcpServerNoAnswer": "Serwer nie odpowiedział w ciągu {seconds} s.",
   "error.backend.mcpServerNoAnswerWithOutput": "Serwer nie odpowiedział w ciągu {seconds} s. Napisał: {detail}",
   "error.backend.mcpSignInNotAccepted": "Serwer nie zaakceptował tego logowania.",

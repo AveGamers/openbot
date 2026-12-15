@@ -289,6 +289,12 @@ export const messages = {
   "error.backend.mcpServerInvalid": "OpenBot이 이 MCP 서버 설정을 저장할 수 없어요.",
   "error.backend.mcpHeaderNameInvalid":
     "헤더 이름에는 공백이나 : ( ) / 같은 기호를 쓸 수 없어요. Authorization 같은 이름을 쓰고 키나 토큰은 값에 넣어 주세요.",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "에이전트 자리표시자가 올바르지 않습니다. openbot.agent_id 또는 openbot.agent_token:<secret>을 이중 중괄호 안에 쓰고, 비밀 값은 A-Z, a-z, 0-9, -, _로 된 32~256자로 하세요. 헤더나 환경 변수 값에서만 사용하세요.",
+  "error.backend.mcpAgentAccessRefused":
+    "이 에이전트는 이 MCP 서버를 사용할 수 없습니다. 마켓플레이스, 앱에서 에이전트의 액세스와 이 서버의 설정을 확인하세요.",
+  "error.backend.mcpAgentTokenNeedsHttps":
+    "에이전트 토큰을 받는 서버에는 https 주소를 사용하세요. 일반 http는 이 컴퓨터에서만 작동합니다.",
   "error.backend.mcpServerNoAnswer": "서버가 {seconds}초 안에 응답하지 않았어요.",
   "error.backend.mcpServerNoAnswerWithOutput": "서버가 {seconds}초 안에 응답하지 않았어요. 출력: {detail}",
   "error.backend.mcpSignInNotAccepted": "서버가 해당 로그인을 수락하지 않았어요.",

@@ -732,6 +732,7 @@ async function proxyCases(auth: Awaited<ReturnType<typeof startAuthorizationServ
       { id: "agent-research", name: "Research Bot" },
       { id: "chief", name: "Ops\u0007\n\u202eBot" },
     ];
+    const revoked = new Set<string>();
     const startGateway = () => {
       const gateway = new McpGateway({
         servers,
@@ -742,6 +743,7 @@ async function proxyCases(auth: Awaited<ReturnType<typeof startAuthorizationServ
           appVersion: "9.9.9-e2e",
         },
         agents: () => agents,
+        mcpAgentAccess: (_server, agentId) => !revoked.has(agentId),
         computerUseMcpServer: () => null,
         logger: createOpenBotLogger("agent-service", (line) => logLines.push(line)),
         hooks: { emitError: () => undefined, refreshAllAgentRuntimes: () => Effect.void },
@@ -841,6 +843,19 @@ async function proxyCases(auth: Awaited<ReturnType<typeof startAuthorizationServ
     assert.equal(await rawPost(directRoute.url, { authorization: `Bearer ${researchRoute.bearer}` }), 403);
     assert.equal(await rawPost(chiefRoute.url, { authorization: `Bearer ${researchRoute.bearer}` }), 403);
     assert.equal(resource.hits.length, hitsBeforeCross, "A request with another route's bearer reached the server.");
+    revoked.add("agent-research");
+    const refusedAnswer = await fetch(researchRoute.url, {
+      method: "POST",
+      headers: {
+        accept: "application/json, text/event-stream",
+        "content-type": "application/json",
+        authorization: `Bearer ${researchRoute.bearer}`,
+      },
+      body: INITIALIZE,
+    }).then((answer) => answer.text());
+    revoked.delete("agent-research");
+    assert.ok(refusedAnswer.includes(sourceText("error.backend.mcpAgentAccessRefused")), refusedAnswer);
+    assert.equal(resource.hits.length, hitsBeforeCross, "A request from an agent without access reached the server.");
     const clientIdentity = {
       withoutAgent: "OpenBot",
       agent: "Research Bot (OpenBot)",

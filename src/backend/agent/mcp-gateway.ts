@@ -33,7 +33,12 @@ import {
   mcpOAuthAccountKey,
   normalizeResource,
 } from "../mcp-oauth-provider";
-import { McpOAuthProxy, type McpOAuthProxyTarget, mcpOAuthProxyAgentKey, mcpOAuthProxyRoute } from "../mcp-oauth-proxy";
+import {
+  McpOAuthProxy,
+  type McpOAuthProxyTargetResult,
+  mcpOAuthProxyAgentKey,
+  mcpOAuthProxyRoute,
+} from "../mcp-oauth-proxy";
 import {
   callMcpServerTool,
   hasCredentialHeader,
@@ -251,7 +256,7 @@ export class McpGateway {
     return this.#proxied(config) && this.#oauth?.needsSignIn(config.url) === true;
   }
 
-  #proxyTarget(route: string, agentKey: string | null): Effect.Effect<McpOAuthProxyTarget | null, McpOperationError> {
+  #proxyTarget(route: string, agentKey: string | null): Effect.Effect<McpOAuthProxyTargetResult, McpOperationError> {
     const oauth = this.#oauth;
     const config = this.#servers
       .listEnabled()
@@ -260,7 +265,7 @@ export class McpGateway {
     const headers = proxiedAgentHeaders(config, agentKey, this.#agentIds(), (agentId) =>
       this.#mcpAgentAccess(config.id, agentId),
     );
-    if (headers === null) return Effect.succeed(null);
+    if (headers === null) return Effect.succeed("refused" as const);
     const meter = this.#googleMeter(config);
     return oauth
       .accessToken(config.url)

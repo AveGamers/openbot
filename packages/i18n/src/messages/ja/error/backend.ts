@@ -315,6 +315,12 @@ export const messages = {
   "error.backend.mcpServerInvalid": "OpenBot はこの MCP サーバーの設定を保存できません。",
   "error.backend.mcpHeaderNameInvalid":
     "ヘッダー名にはスペースや : ( ) / などの記号を使えません。Authorization のような名前を使い、キーまたはトークンは「値」に入力してください。",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "エージェントのプレースホルダーが無効です。openbot.agent_id または openbot.agent_token:<secret> を二重の波かっこで囲んで書いてください。シークレットは A-Z、a-z、0-9、-、_ からなる 32〜256 文字にします。ヘッダーまたは環境変数の値でのみ使えます。",
+  "error.backend.mcpAgentAccessRefused":
+    "このエージェントはこの MCP サーバーを使えません。マーケットプレイス、アプリで、エージェントのアクセスとこのサーバーの設定を確認してください。",
+  "error.backend.mcpAgentTokenNeedsHttps":
+    "エージェントトークンを受け取るサーバーには https のアドレスを使ってください。通常の http はこのコンピューターでのみ使えます。",
   "error.backend.mcpServerNoAnswer": "サーバーは {seconds} 秒以内に応答しませんでした。",
   "error.backend.mcpServerNoAnswerWithOutput": "サーバーは {seconds} 秒以内に応答しませんでした。出力: {detail}",
   "error.backend.mcpSignInNotAccepted": "サーバーはそのサインインを受け付けませんでした。",

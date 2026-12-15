@@ -315,6 +315,12 @@ export const messages = {
   "error.backend.mcpServerInvalid": "OpenBot kan deze MCP-serverconfiguratie niet opslaan.",
   "error.backend.mcpHeaderNameInvalid":
     "Headernamen mogen geen spaties of tekens zoals : ( ) / bevatten. Gebruik een naam zoals Authorization en zet de sleutel of het token bij Waarde.",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "Een agentplaceholder is ongeldig. Schrijf openbot.agent_id of openbot.agent_token:<secret> tussen dubbele accolades, met een geheim van 32 tot 256 tekens uit A-Z, a-z, 0-9, - en _. Gebruik ze alleen in een header of een omgevingswaarde.",
+  "error.backend.mcpAgentAccessRefused":
+    "Deze agent kan deze MCP-server niet gebruiken. Controleer de toegang van de agent en de instellingen van deze server in Marktplaats, Apps.",
+  "error.backend.mcpAgentTokenNeedsHttps":
+    "Gebruik een https-adres voor een server die een agenttoken krijgt. Gewoon http werkt alleen voor deze computer.",
   "error.backend.mcpServerNoAnswer": "De server reageerde niet binnen {seconds} seconden.",
   "error.backend.mcpServerNoAnswerWithOutput":
     "De server reageerde niet binnen {seconds} seconden. Hij schreef: {detail}",

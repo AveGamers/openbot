@@ -51,9 +51,11 @@ export interface McpOAuthProxyTarget {
   meter?: McpToolMeter;
 }
 
+export type McpOAuthProxyTargetResult = McpOAuthProxyTarget | "refused" | null;
+
 export interface McpOAuthProxyOptions {
   settings: McpOAuthProxySettingsStore | null;
-  target: (route: string, agentKey: string | null) => Effect.Effect<McpOAuthProxyTarget | null, McpOperationError>;
+  target: (route: string, agentKey: string | null) => Effect.Effect<McpOAuthProxyTargetResult, McpOperationError>;
   refresh: (url: string, rejected: string) => Effect.Effect<string | null, McpOperationError>;
   scopeRefused: (url: string, rejected: string, scope: string | null) => Effect.Effect<void, McpOperationError>;
   signInEnded: (url: string) => boolean;
@@ -240,7 +242,10 @@ export class McpOAuthProxy {
     start: { answered: boolean },
   ): Effect.fn.Return<void, McpOperationError> {
     const target = yield* this.#options.target(route, agentKey);
-    if (!target) return refuseRequests(response, method, read, sourceText("error.backend.mcpOAuthSignInNeeded"));
+    if (target === "refused")
+      return refuseRequests(response, method, read, sourceText("error.backend.mcpAgentAccessRefused"));
+    if (target === null)
+      return refuseRequests(response, method, read, sourceText("error.backend.mcpOAuthSignInNeeded"));
     const client = this.#options.client;
     const named = read && client ? yield* mcpSync(() => withClientInfo(read, request, client, agentKey)) : read;
     const hidesForms = named !== null && agentKey !== null && this.#options.hidesElicitation?.(agentKey) === true;

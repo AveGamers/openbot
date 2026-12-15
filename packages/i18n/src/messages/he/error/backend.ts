@@ -275,6 +275,12 @@ export const messages = {
   "error.backend.mcpServerInvalid": "OpenBot אינו יכול לשמור את תצורת שרת ה-MCP הזו.",
   "error.backend.mcpHeaderNameInvalid":
     "שמות כותרות לא יכולים להכיל רווחים או סמלים כמו : ( ) /. השתמשו בשם כמו Authorization, והזינו את המפתח או האסימון בשדה ערך.",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "מציין מקום של סוכן אינו תקין. כתוב openbot.agent_id או openbot.agent_token:<secret> בתוך סוגריים מסולסלים כפולים, עם סוד באורך 32 עד 256 תווים מתוך A-Z,‏ a-z,‏ 0-9,‏ - ו-_. השתמש בהם רק בכותרת או בערך סביבה.",
+  "error.backend.mcpAgentAccessRefused":
+    "הסוכן הזה לא יכול להשתמש בשרת ה-MCP הזה. בדוק את הגישה של הסוכן ואת ההגדרות של השרת הזה בחנות, אפליקציות.",
+  "error.backend.mcpAgentTokenNeedsHttps":
+    "השתמש בכתובת https עבור שרת שמקבל אסימון סוכן. http רגיל עובד רק עבור המחשב הזה.",
   "error.backend.mcpServerNoAnswer": "השרת לא ענה תוך {seconds} שניות.",
   "error.backend.mcpServerNoAnswerWithOutput": "השרת לא ענה תוך {seconds} שניות. הוא כתב: {detail}",
   "error.backend.mcpSignInNotAccepted": "השרת לא קיבל את ההתחברות הזו.",

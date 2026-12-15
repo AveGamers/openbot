@@ -259,6 +259,12 @@ export const messages = {
   "error.backend.mcpServerInvalid": "OpenBot ไม่สามารถบันทึกการกำหนดค่าเซิร์ฟเวอร์ MCP นี้ได้",
   "error.backend.mcpHeaderNameInvalid":
     "ชื่อส่วนหัวต้องไม่มีช่องว่างหรือสัญลักษณ์ เช่น : ( ) / ใช้ชื่ออย่าง Authorization แล้วใส่คีย์หรือโทเค็นใน “ค่า”",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "ตัวยึดตำแหน่งของเอเจนต์ไม่ถูกต้อง ให้เขียน openbot.agent_id หรือ openbot.agent_token:<secret> ไว้ในวงเล็บปีกกาคู่ โดยใช้ซีเคร็ตยาว 32 ถึง 256 ตัวอักษรจาก A-Z, a-z, 0-9, - และ _ ใช้ได้เฉพาะในเฮดเดอร์หรือค่าตัวแปรสภาพแวดล้อมเท่านั้น",
+  "error.backend.mcpAgentAccessRefused":
+    "เอเจนต์นี้ใช้เซิร์ฟเวอร์ MCP นี้ไม่ได้ ตรวจสอบสิทธิ์เข้าถึงของเอเจนต์และการตั้งค่าของเซิร์ฟเวอร์นี้ใน มาร์เก็ตเพลส, แอป",
+  "error.backend.mcpAgentTokenNeedsHttps":
+    "ใช้ที่อยู่ https สำหรับเซิร์ฟเวอร์ที่ได้รับโทเค็นของเอเจนต์ http ธรรมดาใช้ได้เฉพาะกับคอมพิวเตอร์เครื่องนี้",
   "error.backend.mcpServerNoAnswer": "เซิร์ฟเวอร์ไม่ตอบภายใน {seconds} วินาที",
   "error.backend.mcpServerNoAnswerWithOutput": "เซิร์ฟเวอร์ไม่ตอบภายใน {seconds} วินาที เซิร์ฟเวอร์เขียนว่า: {detail}",
   "error.backend.mcpSignInNotAccepted": "เซิร์ฟเวอร์ไม่ยอมรับการลงชื่อเข้าใช้นั้น",

@@ -293,6 +293,8 @@ export const messages = defineMessages("error.backend", {
     "Header names cannot contain spaces or symbols such as : ( ) /. Use a name such as Authorization, and put the key or token in Value.",
   "error.backend.mcpAgentPlaceholderInvalid":
     "An agent placeholder is not valid. Write openbot.agent_id or openbot.agent_token:<secret> inside double curly braces, with a secret of 32 to 256 characters from A-Z, a-z, 0-9, - and _. Use them only in a header or an environment value.",
+  "error.backend.mcpAgentAccessRefused":
+    "This agent cannot use this MCP server. Check the agent's access and the settings of this server in Marketplace, Apps.",
   "error.backend.mcpAgentTokenNeedsHttps":
     "Use an https address for a server that gets an agent token. Plain http works only for this computer.",
   "error.backend.mcpServerNoAnswer": "The server did not answer in {seconds} seconds.",

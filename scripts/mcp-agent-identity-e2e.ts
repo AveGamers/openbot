@@ -5,6 +5,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { type McpServerConfig, mcpConfigErrors } from "@openbot/contracts/ipc";
+import { sourceText } from "@openbot/i18n/source";
 import { Effect } from "effect";
 import { proxiedAgentHeaders, withAgentIdentity } from "../src/backend/mcp-agent-identity";
 import { McpOAuthProxy, mcpOAuthProxyAgentKey, mcpOAuthProxyRoute } from "../src/backend/mcp-oauth-proxy";
@@ -130,7 +131,7 @@ const invalid: McpServerConfig[] = [
 async function post(
   url: string,
   headers: Record<string, string>,
-): Promise<{ status: number; result: ReturnType<typeof getRecord> }> {
+): Promise<{ status: number; result: ReturnType<typeof getRecord>; error: string | null }> {
   const answer = await fetch(url, {
     method: "POST",
     headers: { ...headers, "content-type": "application/json", accept: "application/json, text/event-stream" },
@@ -138,9 +139,14 @@ async function post(
   });
   const text = await answer.text();
   try {
-    return { status: answer.status, result: getRecord(JSON.parse(text), "result") };
+    const body = JSON.parse(text);
+    return {
+      status: answer.status,
+      result: getRecord(body, "result"),
+      error: getString(getRecord(body, "error"), "message"),
+    };
   } catch {
-    return { status: answer.status, result: null };
+    return { status: answer.status, result: null, error: null };
   }
 }
 
@@ -281,7 +287,7 @@ const proxy = new McpOAuthProxy({
     const headers = proxiedAgentHeaders(signedIn, agentKey, [...AGENTS, "agent-gamma"], (agentId) =>
       granted.has(agentId),
     );
-    return Effect.succeed(headers === null ? null : { url: upstreamUrl, headers, token: "upstream-oauth-token" });
+    return Effect.succeed(headers === null ? "refused" : { url: upstreamUrl, headers, token: "upstream-oauth-token" });
   },
   refresh: () => Effect.succeed(null),
   scopeRefused: () => Effect.void,
@@ -323,6 +329,7 @@ const outsider = await Effect.runPromise(proxy.route(route, mcpOAuthProxyAgentKe
 const outsiderAnswer = await post(outsider.url, { Authorization: `Bearer ${outsider.bearer}` });
 check("the sign-in proxy refuses a known agent without access", () => {
   assert.equal(outsiderAnswer.result, null);
+  assert.equal(outsiderAnswer.error, sourceText("error.backend.mcpAgentAccessRefused"));
 });
 
 check("the sign-in proxy refuses a stored server with an invalid placeholder", () => {

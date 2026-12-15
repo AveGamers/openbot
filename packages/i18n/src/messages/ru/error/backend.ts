@@ -303,6 +303,12 @@ export const messages = {
   "error.backend.mcpServerInvalid": "OpenBot не может сохранить эту конфигурацию сервера MCP.",
   "error.backend.mcpHeaderNameInvalid":
     "Имена заголовков не могут содержать пробелы и символы вроде : ( ) /. Используйте имя вроде Authorization, а ключ или токен укажите в поле «Значение».",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "Заполнитель агента недействителен. Укажите openbot.agent_id или openbot.agent_token:<secret> в двойных фигурных скобках, с секретом длиной от 32 до 256 символов из A-Z, a-z, 0-9, - и _. Используйте их только в заголовке или значении переменной окружения.",
+  "error.backend.mcpAgentAccessRefused":
+    "Этот агент не может использовать этот MCP-сервер. Проверьте доступ агента и настройки этого сервера в разделе Маркетплейс, Приложения.",
+  "error.backend.mcpAgentTokenNeedsHttps":
+    "Используйте адрес https для сервера, который получает токен агента. Обычный http работает только для этого компьютера.",
   "error.backend.mcpServerNoAnswer": "Сервер не отозвался за {seconds} с.",
   "error.backend.mcpServerNoAnswerWithOutput": "Сервер не отозвался за {seconds} с. Он написал: {detail}",
   "error.backend.mcpSignInNotAccepted": "Сервер отклонил этот вход.",

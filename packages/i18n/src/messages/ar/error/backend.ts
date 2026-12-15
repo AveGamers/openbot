@@ -279,6 +279,12 @@ export const messages = {
   "error.backend.mcpServerInvalid": "لا يمكن لـ OpenBot حفظ إعداد خادم MCP هذا.",
   "error.backend.mcpHeaderNameInvalid":
     "لا يمكن أن تحتوي أسماء الترويسات على مسافات أو رموز مثل : ( ) /. استخدم اسمًا مثل Authorization، وضع المفتاح أو الرمز المميز في القيمة.",
+  "error.backend.mcpAgentPlaceholderInvalid":
+    "عنصر نائب الوكيل غير صالح. اكتب openbot.agent_id أو openbot.agent_token:<secret> داخل أقواس معقوفة مزدوجة، مع سر من 32 إلى 256 حرفًا من A-Z وa-z و0-9 و- و_. استخدمه فقط في ترويسة أو في قيمة متغير بيئة.",
+  "error.backend.mcpAgentAccessRefused":
+    "لا يمكن لهذا الوكيل استخدام خادم MCP هذا. تحقق من وصول الوكيل ومن إعدادات هذا الخادم في المتجر، التطبيقات.",
+  "error.backend.mcpAgentTokenNeedsHttps":
+    "استخدم عنوان https لخادم يحصل على رمز وكيل. يعمل http العادي لهذا الكمبيوتر فقط.",
   "error.backend.mcpServerNoAnswer": "لم يُجب الخادم خلال {seconds} ثانية.",
   "error.backend.mcpServerNoAnswerWithOutput": "لم يُجب الخادم خلال {seconds} ثانية. كتب: {detail}",
   "error.backend.mcpSignInNotAccepted": "لم يقبل الخادم تسجيل الدخول هذا.",
